@@ -1,0 +1,86 @@
+-- G5 (S10, PLAN section 8): no policy is in force (`policy = none`), so
+-- each inflow stays in the treasury; then the polity amends tAmend, the
+-- issuers and the policy. covN has one member, the issuer g, tAmend 1 and
+-- the policy none. g5Impossible: the fate of covN is `impossible`. g5L16
+-- (L16): there is no proof of `IsSelfConstituting covN covN`. distOf is the
+-- part of an inflow that the policy in force distributes (`GovPi`), and
+-- keepOf is the part that stays in the treasury. g5DistNone and g5KeepNone:
+-- under covN, a rent inflow of 100u distributes 0u and keeps 100u. g5M is a
+-- Measure with no Holding. g5Distributed: `distribute` under the fate of
+-- covN credits nothing, so `distributed` stays 0u. g5Treasury: `treasury`
+-- under the fate of covN, on a rent inflow of 100u and then a sale inflow
+-- of 7u, keeps 107 * 2^32. covA is covN with tAmend 2, the issuers iss2
+-- (the point 2 G) and g, and the policy some 0 (wAll). g5L1 is one decided
+-- amendment to covA with 1 yes vote, and g5L2 is one decided amendment back
+-- to covN with 1 yes vote. g5A is `Gov` of covN on g5L1. g5Amend: covN has
+-- tAmend 1, so the 1 yes vote of g5L1 enacts covA. g5TAmendNew, g5IssNew
+-- and g5DistNew: under g5A, tAmend is 2, issN counts 2 issuers, and a sale
+-- inflow of 100u distributes 100u. g5L14 and g5L14Gov (L14): amendC folds
+-- the left factor of a product first, and amendC is `Gov`. g5Fold: the 1
+-- yes vote of g5L2 is below tAmend 2 of covA, so the fold of g5L1 then g5L2
+-- keeps covA. The def g is a word literal, a kit item, so the file needs
+-- the kit (`langc --kit check`, below the cap of 60 s): with no kit, check
+-- gives REFUSE_KIT at g. `langc --kit ir` gives exit 0 and no output.
+def g : CPoint :=
+  pair 0x79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798u 0x483ada7726a3c4655da4fbfc0e1108a8fd17b448a68554199c47d08ffb10d4b8u
+
+def covN : Covenant :=
+  makeCovenant (makePolity (fmCons Point (first g) (fmUnit Point)) 1 1 1 0u 0u) (fmCons CPoint g (fmUnit CPoint)) g (fmUnit (Prod (Prod Claims Claims) Units)) none (payCfgOf 0u 0u)
+
+def distOf : Covenant -> Kind -> U256 -> U256 :=
+  fun (n : Covenant) (k : Kind) (a : U256) => option 0u (fun (rw : Prod Rows W) => wApply (second rw) k a) (GovPi n)
+
+def keepOf : Covenant -> Kind -> U256 -> Option U256 :=
+  fun (n : Covenant) (k : Kind) (a : U256) => u256Sub a (distOf n k a)
+
+def issN : Covenant -> Option Nat :=
+  fun (n : Covenant) => fmChain CPoint (Option Nat) optNatIsSet (fun (c : Option Nat) (p : CPoint) => bind c (fun (m : Nat) => natAdd m 1)) (some 0) (issuers n)
+
+def iss2 : CPoint :=
+  pair 0xc6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5u 0x1ae168fea63dc339a3c58419466ceaeef7f632653266d0e1236431a950cfe52au
+
+def covA : Covenant :=
+  makeCovenant (makePolity (members (polity covN)) 1 2 1 0u 0u) (fmCons CPoint iss2 (issuers covN)) (keyOpenC covN) (covRows covN) (some 0) (covPay covN)
+
+def g5L1 : FreeMon CDecided := fmCons CDecided (pair covA 1) (fmUnit CDecided)
+
+def g5L2 : FreeMon CDecided := fmCons CDecided (pair covN 1) (fmUnit CDecided)
+
+def g5A : Covenant := Gov covN g5L1
+
+def g5M : Except Measure := makeMeasure (fmUnit Holding) (unitsOf 100) 0u
+
+def g5DistD : Except U256 :=
+  exBind Measure U256 g5M (fun (s : Measure) => exBind (Prod Measure U256) U256 (distribute (fateOf covN) s (inflowOf rent 100u)) (fun (r : Prod Measure U256) => exEta U256 (distributed (first r))))
+
+def g5Tr : Except U256 :=
+  exBind Measure U256 g5M (fun (s : Measure) => exBind (Prod Measure U256) U256 (treasury (fateOf covN) s (cons (inflowOf rent 100u) (cons (inflowOf sale 7u) nil))) (fun (r : Prod Measure U256) => exEta U256 (second r)))
+
+def g5Impossible : Path Fate (fateOf covN) impossible := refl
+
+def g5L16 : IsSelfConstituting covN covN -> Empty :=
+  fun (w : IsSelfConstituting covN covN) => first (payload w)
+
+def g5DistNone : Path U256 (distOf covN rent 100u) 0u := refl
+
+def g5KeepNone : Path (Option U256) (keepOf covN rent 100u) (some 100u) := refl
+
+def g5Distributed : Path (Except U256) g5DistD (exEta U256 0u) := refl
+
+def g5Treasury : Path (Except U256) g5Tr (exEta U256 459561500672u) := refl
+
+def g5Amend : Path Covenant g5A covA := refl
+
+def g5TAmendNew : Path Nat (tAmend (polity g5A)) 2 := refl
+
+def g5IssNew : Path (Option Nat) (issN g5A) (some 2) := refl
+
+def g5DistNew : Path U256 (distOf g5A sale 100u) 100u := refl
+
+def g5L14 : (ps : FreeMon CDecided) -> (qs : FreeMon CDecided) -> (n : Covenant) -> Path Covenant (amendC n (fmMul CDecided ps qs)) (amendC (amendC n ps) qs) :=
+  fun (ps : FreeMon CDecided) (qs : FreeMon CDecided) (n : Covenant) => refl
+
+def g5L14Gov : (n : Covenant) -> (L : FreeMon CDecided) -> Path Covenant (amendC n L) (Gov n L) :=
+  fun (n : Covenant) (L : FreeMon CDecided) => refl
+
+def g5Fold : Path Covenant (Gov covN (fmMul CDecided g5L1 g5L2)) covA := refl

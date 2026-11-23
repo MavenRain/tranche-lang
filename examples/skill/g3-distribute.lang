@@ -1,0 +1,103 @@
+-- G3 (S10, PLAN section 8): one property and three holders (supply 3, one
+-- unit each). One rent inflow of 10u gives the claim 14316557653 to each
+-- unit (g3Claim) and leaves the residual 1u (g3Credit: L6 sum with
+-- residual; g3L6: 3 claims and the residual are 10 * 2^32). Then the holder
+-- with the key 11 withdraws 2u at pos 30 (g3Withdraw: L18 withdraw), and
+-- the pay key signs that Instruction into the empty pay log (g3Pay:
+-- PayAuth). holdOf, bag3, credit, headOf and payKey are local defs
+-- (Q-S10-4): payKey is the x word of the point 2 g, the key of one signer
+-- (threshold 1). idOf signs with zkKey 0 and g3Proof runs withdrawProve, so
+-- the file needs the kit (`langc --kit check`, 2 to 3 minutes) and the ir
+-- stage refuses it (REFUSE_TARGET_SECRET). g3R, g3Z, g3PayR and g3PayZ are
+-- the plain signatures of `build/frosttool g3` (Q-S10-11): the key 11 signs
+-- the withdrawal (the bal, w, pos, the asset 3u and the proof), and the key
+-- 2 signs the PayAuth (the head of the empty pay log and the digest of the
+-- Instruction).
+def g : CPoint :=
+  pair 0x79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798u 0x483ada7726a3c4655da4fbfc0e1108a8fd17b448a68554199c47d08ffb10d4b8u
+
+def R : Claims -> Claims -> Option Units :=
+  fun (h : Claims) (k : Claims) => fold none (fold none (fold none (fold none (some (unitsOf 100)) (claimStatus k)) none (claimJuris k)) (claimStatus h)) none (claimJuris h)
+
+def tableRows : Rows := rowsOf (rTable R)
+
+def payKey : Point := 0xc6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5u
+
+def k0 : U256 := zkKey 0
+
+def p0 : Option CPoint := ecMul g k0
+
+def p1 : Option CPoint := ecMul g (zkKey 1)
+
+def ring2 : Option (List CPoint) :=
+  bind p0 (fun (a : CPoint) => bind p1 (fun (b : CPoint) => some (cons a (cons b nil))))
+
+def idOf : U256 -> U256 -> Option Identity :=
+  fun (x : U256) (r : U256) => bind ring2 (fun (rg : List CPoint) => bind (ecMul g x) (fun (k : CPoint) => bind (claimCom 2 1 r) (fun (c : CPoint) => bind (attestSign rg k0 k c) (fun (s : List U256) => some (makeIdentity k c rg s)))))
+
+def g3Cov : Option Covenant :=
+  bind p0 (fun (a : CPoint) => bind p1 (fun (b : CPoint) => some (makeCovenant (makePolity (fmUnit Point) 1 1 1 0u 0u) (fmCons CPoint a (fmCons CPoint b (fmUnit CPoint))) g tableRows (some 0) (payCfgOf payKey 3u))))
+
+def g3Id : Option Identity := idOf 11u 23u
+
+def holdOf : U256 -> U256 -> U256 -> Option Holding :=
+  fun (x : U256) (r : U256) (t : U256) => bind (idOf x r) (fun (d : Identity) => bind (ecMul g x) (fun (k : CPoint) => bind (ctEnc k 1 (nonceOf t)) (fun (o : Ct) => bind (ctEnc g 1 (nonceOf t)) (fun (p : Ct) => some (makeHolding d o p)))))
+
+def g3A : Option Holding := holdOf 11u 23u 37u
+
+def g3B : Option Holding := holdOf 12u 24u 38u
+
+def g3C : Option Holding := holdOf 13u 25u 39u
+
+def bag3 : Holding -> Holding -> Holding -> U256 -> Measure :=
+  fun (a : Holding) (b : Holding) (c : Holding) (t : U256) => pair (fmCons Holding a (fmCons Holding b (fmCons Holding c (fmUnit Holding)))) (pair (unitsOf 3) t)
+
+def g3M : Option Measure :=
+  bind g3A (fun (a : Holding) => bind g3B (fun (b : Holding) => bind g3C (fun (c : Holding) => some (bag3 a b c 0u))))
+
+def g3Dist : Option (Except (Prod Measure U256)) :=
+  bind g3Cov (fun (n : Covenant) => bind g3M (fun (m : Measure) => some (distribute (fateOf n) m (inflowOf rent 10u))))
+
+def g3Claim : Path (Option U256) (bind g3M (fun (m : Measure) => claim 10u m)) (some 14316557653u) :=
+  refl
+
+def credit : Holding -> Option Holding :=
+  fun (h : Holding) => bind (ctScale (holdOwn h) 14316557653u) (fun (s : Ct) => bind (ctAdd ctZero s) (fun (c : Ct) => some (pair (holdId h) (pair (holdOwn h) (pair (holdPub h) c)))))
+
+def g3MDist : Option Measure :=
+  bind g3A (fun (a : Holding) => bind g3B (fun (b : Holding) => bind g3C (fun (c : Holding) => bind (credit a) (fun (x : Holding) => bind (credit b) (fun (y : Holding) => bind (credit c) (fun (z : Holding) => some (bag3 x y z 10u)))))))
+
+def g3Credit : Path (Option (Except (Prod Measure U256))) g3Dist (bind g3MDist (fun (m : Measure) => some (exEta (Prod Measure U256) (pair m 1u)))) :=
+  refl
+
+def g3L6 : Path (Option U256) (bind (u256Mul 14316557653u 3u) (fun (t : U256) => u256Add t 1u)) (some 42949672960u) :=
+  refl
+
+def g3Bal : Option Ct :=
+  bind g3A (fun (h : Holding) => bind (ctScale (holdOwn h) 14316557653u) (fun (s : Ct) => ctAdd ctZero s))
+
+def g3Proof : Option (List U256) :=
+  bind (ecMul g 11u) (fun (k : CPoint) => bind g3Bal (fun (c : Ct) => withdrawProve k c 2u (cons 14316557653u (cons 11u (cons 41u nil)))))
+
+def g3R : U256 := 0x4c417e220319b7bb19302c5a7282730514880734843c6c5d543a1ebec0341499u
+
+def g3Z : U256 := 0x2ac7082d6082758c55cc3d38aad80042032a4eb0166fda16ad986fd0e90beb02u
+
+def g3Run : U256 -> U256 -> Option (Except Instruction) :=
+  fun (w : U256) (z : U256) => bind g3Cov (fun (n : Covenant) => bind g3Dist (fun (d : Except (Prod Measure U256)) => bind g3Id (fun (f : Identity) => bind g3Proof (fun (p : List U256) => some (exBind (Prod Measure U256) Instruction d (fun (s : Prod Measure U256) => exBind (Prod Measure Instruction) Instruction (withdrawOut n (first s) (makeWithdraw f w p g3R z 30)) (fun (o : Prod Measure Instruction) => exEta Instruction (second o))))))))
+
+def g3Withdraw : Path (Option (Except Instruction)) (g3Run 2u g3Z) (some (exEta Instruction (instructionOf 0x774ae7f858a9411e5ef4246b70c65aac5649980be5c17891bbec17895da008cbu 3u 2u 30))) :=
+  refl
+
+def g3Ix : Instruction :=
+  instructionOf 0x774ae7f858a9411e5ef4246b70c65aac5649980be5c17891bbec17895da008cbu 3u 2u 30
+
+def headOf : Option PayLog -> Option Digest :=
+  fun (o : Option PayLog) => bind o (fun (l : PayLog) => some (ixHead l))
+
+def g3PayR : U256 := 0x3128be42c1e9ef8f27d476b9f8b1cb33cc42da9e2ec39f7fcd5f08a0d976c7cfu
+
+def g3PayZ : U256 := 0xd3fb20482242dc8b0e2fb4529cf470f5c1f7912ffaa68d5191a44e8a7bca404cu
+
+def g3Pay : Path (Option Digest) (bind g3Cov (fun (n : Covenant) => headOf (paySnoc n (payAuthOf g3PayR g3PayZ) g3Ix (fmUnit Instruction)))) (some (ixHead (fmEta Instruction g3Ix))) :=
+  refl

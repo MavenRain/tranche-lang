@@ -1,0 +1,99 @@
+-- G4 (S10, PLAN section 8): an encrypted amendment vote on a new
+-- constitution whose policy turns on the distribution of sale proceeds. The
+-- covenant cov has the polity of p0 and p1 (zkKey 0 and zkKey 1), tAmend 1
+-- and no policy. covOld is cov with the policy some 1 (wRent): it
+-- distributes a rent inflow and gives 0u for a sale. covNew, the new
+-- constitution, is cov with the policy some 0 (wAll): it distributes the
+-- sale proceeds too. y0 and y1 are the AmendBallot values of the two
+-- members: each is a yes vote with a ring signature (`zkSign`) on the ring
+-- (p0, p1), and castIn puts a ballot into the box of sealed ballots under
+-- covOld. tally, decide, enactOf and saleOf are local defs (Q-S10-4). tally
+-- opens the sealed box with the quorum govQ and counts the yes votes.
+-- decide is `decideC` of covOld on covNew and a count. enactOf is `Gov` of
+-- covOld on that one decided amendment. saleOf is the part of a sale inflow
+-- of 100u that the policy of a covenant distributes (`GovPi`). g4Tally: the
+-- tally of the box with y0 and y1 is 2. g4L11 (L11): a relabel of a profile
+-- of votes keeps the count of the yes votes (prof2 is (yes, no), and swap2
+-- swaps its two positions). g4Decide: the decision at that tally is
+-- flagYes. g4L8 (L8): under covOld, 2 yes votes enact each Covenant with
+-- the policy some 0. g4SaleOld and g4SaleNew: the sale inflow gives 0u
+-- under covOld and 100u under the covenant that the vote enacts. ballotOf
+-- signs with zkKey 0 and zkKey 1, so the file needs the kit (`langc --kit
+-- check`, below the cap of 60 s) and the ir stage refuses it
+-- (REFUSE_TARGET_SECRET).
+def g : CPoint :=
+  pair 0x79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798u 0x483ada7726a3c4655da4fbfc0e1108a8fd17b448a68554199c47d08ffb10d4b8u
+
+def k0 : U256 := zkKey 0
+
+def k1 : U256 := zkKey 1
+
+def p0 : Option CPoint := ecMul g k0
+
+def p1 : Option CPoint := ecMul g k1
+
+def ring : Option (List CPoint) :=
+  bind p0 (fun (a : CPoint) => bind p1 (fun (b : CPoint) => some (cons a (cons b nil))))
+
+def poll : Digest := 0u
+
+def cov : Option Covenant :=
+  bind p0 (fun (a : CPoint) => bind p1 (fun (b : CPoint) => some (makeCovenant (makePolity (fmCons Point (first a) (fmCons Point (first b) (fmUnit Point))) 1 1 1 0u 0u) (fmCons CPoint a (fmCons CPoint b (fmUnit CPoint))) a (fmUnit (Prod (Prod Claims Claims) Units)) none (payCfgOf 0u 0u))))
+
+def covOld : Option Covenant :=
+  bind cov (fun (n : Covenant) => some (makeCovenant (polity n) (issuers n) (keyOpenC n) (covRows n) (some 1) (covPay n)))
+
+def covNew : Option Covenant :=
+  bind cov (fun (n : Covenant) => some (makeCovenant (polity n) (issuers n) (keyOpenC n) (covRows n) (some 0) (covPay n)))
+
+def ballotOf : Option (List CPoint) -> U256 -> Digest -> Verdict -> Option AmendBallot :=
+  fun (ro : Option (List CPoint)) (k : U256) (s : Digest) (v : Verdict) => bind ro (fun (rg : List CPoint) => bind (zkSign rg k s amendChoice) (fun (sg : List U256) => mkAmend v rg sg poll))
+
+def castIn : Option Box -> Option AmendBallot -> Option Box :=
+  fun (ob : Option Box) (oa : Option AmendBallot) => bind covOld (fun (n : Covenant) => bind ob (fun (box : Box) => bind oa (fun (a : AmendBallot) => castAmend n poll a box)))
+
+def box0 : Option Box := some (fmUnit SealedBallot)
+
+def y0 : Option AmendBallot := ballotOf ring k0 poll flagYes
+
+def y1 : Option AmendBallot := ballotOf ring k1 poll flagYes
+
+def boxYY : Option Box := castIn (castIn box0 y0) y1
+
+def govQ : Quorum := quorum (szS sz0) (szS (szS sz0))
+
+def profCount : (k : Size) -> (Pos k -> Sum Unit Unit) -> Option Count :=
+  fun (n : Size) => elim (fun (k : Size) => (Pos k -> Sum Unit Unit) -> Option Count) (fun (c : Pos sz0 -> Sum Unit Unit) => some 0) (fun (m : Size) (ih : (Pos m -> Sum Unit Unit) -> Option Count) (c : Pos (szS m) -> Sum Unit Unit) => either (fun (u : Unit) => bind (ih (fun (p : Pos m) => c (posNext m p))) opSucc) (fun (u : Unit) => ih (fun (p : Pos m) => c (posNext m p))) (c (posFirst m))) n
+
+def size2 : Size := szS (szS sz0)
+
+def prof2 : Pos size2 -> Sum Unit Unit :=
+  consP (szS sz0) (inl unit) (consP sz0 (inr unit) (fun (q : Pos sz0) => inl unit))
+
+def swap2 : Word size2 := wordSwap sz0 (wordNil size2)
+
+def tally : Option Box -> Option Count :=
+  fun (ob : Option Box) => bind ob (fun (box : Box) => open (Option Count) govQ (tallyBox box))
+
+def g4Tally : Path (Option Count) (tally boxYY) (some 2) := refl
+
+def g4L11 : Path (Option Count) (profCount size2 (actW size2 swap2 prof2)) (profCount size2 prof2) :=
+  refl
+
+def decide : Option Count -> Option Flag :=
+  fun (oy : Option Count) => bind covOld (fun (n : Covenant) => bind covNew (fun (c : Covenant) => bind oy (fun (y : Count) => some (decideC n (pair c y)))))
+
+def g4Decide : Path (Option Flag) (decide (tally boxYY)) (some flagYes) := refl
+
+def enactOf : Option Count -> Option Covenant :=
+  fun (oy : Option Count) => bind covOld (fun (n : Covenant) => bind covNew (fun (c : Covenant) => bind oy (fun (y : Count) => some (Gov n (fmCons CDecided (pair c y) (fmUnit CDecided))))))
+
+def g4L8 : (c : Covenant) -> Path (Option Covenant) (bind covOld (fun (n : Covenant) => some (Gov n (fmCons CDecided (pair (makeCovenant (polity c) (issuers c) (keyOpenC c) (covRows c) (some 0) (covPay c)) 2) (fmUnit CDecided))))) (some (makeCovenant (polity c) (issuers c) (keyOpenC c) (covRows c) (some 0) (covPay c))) :=
+  fun (c : Covenant) => refl
+
+def saleOf : Option Covenant -> Option U256 :=
+  fun (oc : Option Covenant) => bind oc (fun (n : Covenant) => bind (GovPi n) (fun (rw : Prod Rows W) => some (wApply (second rw) sale 100u)))
+
+def g4SaleOld : Path (Option U256) (saleOf covOld) (some 0u) := refl
+
+def g4SaleNew : Path (Option U256) (saleOf (enactOf (tally boxYY))) (some 100u) := refl

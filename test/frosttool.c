@@ -15,7 +15,10 @@
    argument `pay` it also prints the pay words of examples/pay.lang in the
    same form. The wd rows (slice S7 C8) sign the G1 withdrawal of
    examples/pay.lang with one plain key and, with the argument `wd`,
-   print its words in the same form. */
+   print its words in the same form. The g3 rows (slice S10, Q-S10-11) sign
+   the withdrawal and the PayAuth of examples/skill/g3-distribute.lang with
+   one plain key each and, with the argument `g3`, print the 4 signature
+   words in the same form. */
 #include <stdio.h>
 #include <string.h>
 
@@ -321,6 +324,116 @@ static int wd_words(int show) {
   return 1;
 }
 
+/* One plain Schnorr signature in the form of wd_words: the key X signs
+   (M1, M2) with the nonce k = blsag_key(IX). x is negated when P = x G has
+   the larger y, and k when R = k G has the larger y; z = k + c x mod
+   GROUP_N with c = frost_challenge(P.x, R.x, m1, m2). It puts P.x in PX
+   and the signature in SIG. 0 on a failure. */
+static int plain_signed(U256 *px, AuthSig *sig, uint64_t x, uint64_t ix, const U256 *m1, const U256 *m2) {
+  GroupPoint g;
+  GroupPoint p;
+  GroupPoint r;
+  U256 xw;
+  U256 k;
+  U256 py;
+  U256 ry;
+  U256 c;
+  Fe fx;
+  Fe fk;
+  Fe fc;
+  Fe neg;
+  Fe cx;
+  Fe fz;
+  u256_from_u64(&xw, x);
+  blsag_key(&k, ix);
+  elg_generator(&g);
+  group_mul(&p, &g, &xw);
+  group_mul(&r, &g, &k);
+  group_to_words(px, &py, &p);
+  group_to_words(&sig->rx, &ry, &r);
+  if (!fe_from_u256(&fx, &xw, &GROUP_N) || !fe_from_u256(&fk, &k, &GROUP_N))
+    return fail("the g3 scalars");
+  if (larger_y(&p)) {
+    fe_neg(&neg, &fx, &GROUP_N);
+    fx = neg;
+  }
+  if (larger_y(&r)) {
+    fe_neg(&neg, &fk, &GROUP_N);
+    fk = neg;
+  }
+  frost_challenge(&c, px, &sig->rx, m1, m2);
+  if (!fe_from_u256(&fc, &c, &GROUP_N))
+    return fail("the g3 challenge");
+  fe_mul(&cx, &fc, &fx, &GROUP_N);
+  fe_add(&fz, &fk, &cx, &GROUP_N);
+  fe_to_u256(&sig->z, &fz);
+  return 1;
+}
+
+/* The signature words of examples/skill/g3-distribute.lang (slice S10,
+   Q-S10-11): 2 plain Schnorr signatures on the guest words of the G3 rows.
+   The withdrawal: the holder key x_h = 11 signs (m1, m2), with m1 =
+   wdDigest (idKey f) bal 2 30 3 and m2 = wdProofDigest g3Proof, and the
+   nonce is blsag_key(641). The PayAuth: the pay key 2 signs (G0, d), with
+   G0 = ixHead of the empty pay log and d = ixDigest g3Ix, and the nonce
+   is blsag_key(642). Each nonce signs one message only: wd_words has the
+   nonce 640 with the key 11. The key words must be the x words of 11 G
+   (g1Px of examples/pay.lang) and of 2 G (payKey of the G3 file), each
+   signature must verify, and a signature with z plus 1 must not. With
+   SHOW it prints g3R, g3Z, g3PayR and g3PayZ. 0 on a failure. */
+static int g3_words(const U256 *g0, int show) {
+  U256 m1;
+  U256 m2;
+  U256 d;
+  U256 want;
+  U256 pay_want;
+  U256 px;
+  U256 qx;
+  U256 one;
+  AuthSig sig;
+  AuthSig pay;
+  AuthSig bad;
+  AuthSig pay_bad;
+  u256_from_u64(&m1, 0xaf06dee07214ec79ull);
+  m1.limb[1] = 0x036623341e144735ull;
+  m1.limb[2] = 0x6509f23605cffe53ull;
+  m1.limb[3] = 0xfc82c6e77272686dull;
+  u256_from_u64(&m2, 0x214608e207650b8bull);
+  m2.limb[1] = 0xf6333a09fbd7b035ull;
+  m2.limb[2] = 0x85f6f867283244f7ull;
+  m2.limb[3] = 0xe6742b5db4e54e32ull;
+  u256_from_u64(&d, 0x6749f5a91d666b46ull);
+  d.limb[1] = 0xae9d49d5eb02e332ull;
+  d.limb[2] = 0x6a1463ce780667f8ull;
+  d.limb[3] = 0xc79b8495250d3cf9ull;
+  u256_from_u64(&want, 0xbbec17895da008cbull);
+  want.limb[1] = 0x5649980be5c17891ull;
+  want.limb[2] = 0x5ef4246b70c65aacull;
+  want.limb[3] = 0x774ae7f858a9411eull;
+  u256_from_u64(&pay_want, 0xabac09b95c709ee5ull);
+  pay_want.limb[1] = 0x5c778e4b8cef3ca7ull;
+  pay_want.limb[2] = 0x3045406e95c07cd8ull;
+  pay_want.limb[3] = 0xc6047f9441ed7d6dull;
+  u256_from_u64(&one, 1u);
+  if (!plain_signed(&px, &sig, 11u, 641u, &m1, &m2) || !plain_signed(&qx, &pay, 2u, 642u, g0, &d))
+    return 0;
+  bad = sig;
+  u256_add(&bad.z, &sig.z, &one);
+  pay_bad = pay;
+  u256_add(&pay_bad.z, &pay.z, &one);
+  if (!holds("g3Key is g1Px", same(&px, &want)) || !holds("g3PayKey is payKey", same(&qx, &pay_want))
+      || !holds("g3Z verifies", schnorr_verify(&px, &sig, &m1, &m2) == AUTH_OK)
+      || !holds("g3Z plus 1 does not verify", schnorr_verify(&px, &bad, &m1, &m2) != AUTH_OK)
+      || !holds("g3PayZ verifies", schnorr_verify(&qx, &pay, g0, &d) == AUTH_OK)
+      || !holds("g3PayZ plus 1 does not verify", schnorr_verify(&qx, &pay_bad, g0, &d) != AUTH_OK))
+    return 0;
+  shown(show, "g3R", &sig.rx);
+  shown(show, "g3Z", &sig.z);
+  shown(show, "g3PayR", &pay.rx);
+  shown(show, "g3PayZ", &pay.z);
+  return 1;
+}
+
 int main(int argc, char **argv) {
   static const uint32_t pair[2] = {1u, 2u};
   static const uint32_t append_q[2] = {1u, 3u};
@@ -447,6 +560,8 @@ int main(int argc, char **argv) {
   if (!pay_words(&head, argc == 2 && strcmp(argv[1], "pay") == 0))
     return 1;
   if (!wd_words(argc == 2 && strcmp(argv[1], "wd") == 0))
+    return 1;
+  if (!g3_words(&head, argc == 2 && strcmp(argv[1], "g3") == 0))
     return 1;
   if (argc == 2 && strcmp(argv[1], "words") == 0) {
     u256_add(&z_bad, &sig_a.z, &one);

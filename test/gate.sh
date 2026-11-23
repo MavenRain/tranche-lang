@@ -1170,6 +1170,59 @@ done
 echo "explain codes: $codes of $(($(wc -l <"$tmp/codes.src")))"
 # mcp rows: end
 
+# skill rows: begin
+# The skill rows (S10, Q-S10-6, Q-S10-13 (a)). build/skilltool runs one
+# time. It compares the program block of each example of
+# skills/tranche-lang/SKILL.md with its file and runs each row: the output
+# equals the text block and the exit code equals the sentence. Thus the
+# `langc --kit check` run of each G file is in the tool run only. The loop
+# counts each examples/skill/*.lang when 3 conditions are true:
+# `langc fmt PROG --check` accepts it with no output, build/skilltool reports
+# that it ran and matched the `--kit check` row with `ok` and exit 0, and
+# build/skilltool exits 0. build/skilltool exits 1 with the FAIL line
+# of the change on each of the 5 fixtures of test/skill/. Each fixture is
+# the G1 section with one change (changed-quote, long-block, no-text,
+# bad-exit with an indented command), or the G1 and G2 sections with a
+# changed byte in G2 (changed-quote-g2). The fixture lines go to $tmp.
+status=0
+build/skilltool >"$tmp/skill.tool" 2>&1 || status=$?
+checked=0
+for prog in examples/skill/*.lang; do
+  fstatus=0
+  build/langc fmt "$prog" --check >"$tmp/skill.fmt" 2>&1 || fstatus=$?
+  if [ "$fstatus" -eq 0 ] && [ ! -s "$tmp/skill.fmt" ] && [ "$status" -eq 0 ] &&
+    rg -q -x -F -- "skill kit check: $prog" "$tmp/skill.tool"; then
+    checked=$((checked + 1))
+  else
+    echo "FAIL skill check $prog: fmt --check exit $fstatus, tool exit $status (or no validated kit check)"
+    fail=$((fail + 1))
+  fi
+done
+echo "skill checks: $checked of 5"
+[ "$checked" -eq 5 ] || { echo "FAIL skill: expected 5 checked examples"; fail=$((fail + 1)); }
+cat "$tmp/skill.tool"
+[ "$status" -eq 0 ] || { echo "FAIL skill: build/skilltool exit $status"; fail=$((fail + 1)); }
+# skill_negative NAME N LINE: build/skilltool test/skill/NAME.md N exits 1 and
+# writes the line LINE.
+skill_negative() {
+  status=0
+  build/skilltool "test/skill/$1.md" "$2" >"$tmp/skill.out" 2>&1 || status=$?
+  if [ "$status" -eq 1 ] && rg -q -x -F -- "$3" "$tmp/skill.out"; then
+    neg=$((neg + 1))
+  else
+    echo "FAIL skill negative $1: exit $status"
+    fail=$((fail + 1))
+  fi
+}
+neg=0
+skill_negative changed-quote 1 "FAIL: skill: G1: the program block is not examples/skill/g1-holder.lang"
+skill_negative long-block 1 "FAIL: skill: G1: the program block is not examples/skill/g1-holder.lang"
+skill_negative no-text 1 "FAIL: skill: G1: the row at line 86 has no command, text block or exit sentence"
+skill_negative bad-exit 1 "FAIL: skill: G1: \`build/langc check examples/skill/g1-holder.lang\` exits 1, the sentence gives '0.'"
+skill_negative changed-quote-g2 2 "FAIL: skill: G2: the program block is not examples/skill/g2-transfer.lang"
+echo "skill negatives: $neg of 5"
+# skill rows: end
+
 status=0
 build/langc 2>/dev/null || status=$?
 [ "$status" -eq 2 ] || { echo "FAIL usage: want exit 2, got $status"; fail=$((fail + 1)); }

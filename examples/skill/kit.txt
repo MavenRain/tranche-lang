@@ -1,0 +1,5 @@
+g1-holder.lang
+g2-transfer.lang
+g3-distribute.lang
+g4-amend.lang
+g5-treasury.lang
