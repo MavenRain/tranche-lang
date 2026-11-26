@@ -47,7 +47,7 @@ graded examples (G1 to G5, the files of `examples/skill/`).
 Protocol server on stdin and stdout (`docs/MCP.md`). It has 5 tools.
 With `--kit`, each tool runs in the kit mode.
 
-## Status (S10)
+## Status (S11)
 
 The slices S0 to S9 give the seed and the rulings (S0, S1), the port of
 the cairn-lang changes (S2), the kernel and the domain (S3 to S7), the
@@ -55,18 +55,33 @@ lowering of the new words to Wasm, ES and WGSL (S8), and the canonical
 forms, the `fix` rows and `explain` for the new words and codes (S9).
 S10 adds `skills/tranche-lang/SKILL.md`, the graded examples of
 `examples/skill/`, `test/skilltool.c`, this file and the README table.
+S11 adds the token report `docs/TOKEN-BASELINE.md`, G1 to G5 in Python
+and Rust (`test/baseline/`), `test/tokcount.c` and the `make tokens`
+rule.
 `docs/PLAN.md` gives each slice and the next slice.
 
 ## Commands that work now
 
-- `make`: build `build/langc` and the 23 test tools (`build/*tool`).
+- `make`: build `build/langc`, the 23 test tools (`build/*tool`) and
+  `build/tokcount`.
 - `make check`: build, then run `test/gate.sh`, `test/run.sh` and
-  `test/review.sh`. Run it serial (no `-j`). The gate prints 11
+  `test/review.sh`. Run it serial (no `-j`). The gate prints 13
   count lines (`NAME: N of N`) and `gate: 0 failures` at the end.
+  Then `make check` prints `token report hashes: 15 of 15` and
+  `token estimate: passed`, the offline checks of
+  `docs/TOKEN-BASELINE.md`.
 - `make check-clang`: compile the sources and each test tool with clang
   (`CLANG_FLAGS`).
 - `make gpu-check`: the full gate of a slice close (the `gpu-check`
-  rule). The S10 final gate took 5386 s.
+  rule). The S11 final gate took 5450 s.
+- `make tokens`: the producer runs and the counts of
+  `docs/TOKEN-BASELINE.md` (S11). Run it outside the sandbox, because
+  it builds the Rust crate of `test/baseline/rust/`. Each producer
+  (`langc --kit eval`, the Python program, the Rust bin) adds a row to
+  `build/tokens/G.rc`, then `build/tokcount --outputs build/tokens`
+  compares the outputs. With no `ANTHROPIC_API_KEY`, it then stops
+  with `FAIL tokens: ANTHROPIC_API_KEY is not set` (exit 2) and sends
+  no API request. It is not in `make check`.
 - `build/langc [--kit] check [--json] PROG`: check PROG. Text: `ok` on
   stdout, or one line on stderr. `--json`: one JSON line
   (`docs/CHECK-JSON.md`).

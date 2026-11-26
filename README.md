@@ -41,5 +41,8 @@ has a graded example in `examples/skill/` (G1 to G5) and in the skill
   status on the tcc-wasm host.
 - `probe/CAPABILITY.md`: the host probe.
 - `docs/STATUS.md` and `docs/VALIDATION.md`: the status and the gate results.
+- `docs/TOKEN-BASELINE.md`: the token counts of G1 to G5 in tranche-lang,
+  Python and Rust (S11). The counts are an estimate, ceil(bytes / 4);
+  `make tokens` gives the API counts when a key is present.
 - `docs/host/README.md`: how to build and test the host kit, and how to
   replace the sample domain in `domain/`.

@@ -1223,6 +1223,75 @@ skill_negative changed-quote-g2 2 "FAIL: skill: G2: the program block is not exa
 echo "skill negatives: $neg of 5"
 # skill rows: end
 
+# token rows: begin
+# The token rows (S11, Q-S11-4 (a), Q-S11-9 (a)). `build/tokcount --outputs
+# test/tokens/NAME g2-transfer` reads the 4 files of g2-transfer in the
+# fixture dir NAME: g2-transfer.want, g2-transfer.py.out and
+# g2-transfer.rs.out (each `some 1`, but see changed-bytes) and the rc rows
+# of g2-transfer.rc. With the good fixture the tool exits 0 and writes
+# `token outputs: 2 of 2`. Each of the 4 other fixtures has one fault, and
+# the tool exits 1 with the FAIL line of that fault: the second langc row
+# has rc 7 (langc-fail), the python row has rc 7 (python-fail) or the rust
+# row has rc 7 (rust-fail), each with the correct bytes, or all rc rows are
+# 0 and the Python output is `some 2` (changed-bytes). Thus a producer that
+# prints the correct bytes and then fails is refused. The fixture lines go
+# to $tmp.
+status=0
+build/tokcount --outputs test/tokens/good g2-transfer >"$tmp/token.out" 2>&1 || status=$?
+cat "$tmp/token.out"
+if [ "$status" -ne 0 ] || ! rg -q -x -F -- "token outputs: 2 of 2" "$tmp/token.out"; then
+  echo "FAIL token outputs test/tokens/good: exit $status"
+  fail=$((fail + 1))
+fi
+# token_negative NAME LINE: build/tokcount --outputs test/tokens/NAME
+# g2-transfer exits 1 and writes the line LINE.
+token_negative() {
+  status=0
+  build/tokcount --outputs "test/tokens/$1" g2-transfer >"$tmp/token.out" 2>&1 || status=$?
+  if [ "$status" -eq 1 ] && rg -q -x -F -- "$2" "$tmp/token.out"; then
+    neg=$((neg + 1))
+  else
+    echo "FAIL token negative $1: exit $status"
+    fail=$((fail + 1))
+  fi
+}
+neg=0
+token_negative langc-fail "FAIL: tokens: g2-transfer: the langc eval failed or its output is empty"
+token_negative python-fail "FAIL: tokens: g2-transfer: the python run failed or its output is not the langc eval output"
+token_negative rust-fail "FAIL: tokens: g2-transfer: the rust run failed or its output is not the langc eval output"
+token_negative changed-bytes "FAIL: tokens: g2-transfer: the python run failed or its output is not the langc eval output"
+echo "token negatives: $neg of 4"
+
+# Exercise the API modes with local replies.
+printf '%s\n' '{"data":[{"id":"newest","created_at":"2026-11-26T12:00:00.5Z"},{"id":"older","created_at":"2026-11-26T12:00:00Z"}],"has_more":false}' > "$tmp/models.json"
+if ! build/tokcount --model "$tmp/models.json" > "$tmp/token.out" ||
+   ! rg -q -x -F 'newest 2026-11-26T12:00:00.5Z' "$tmp/token.out"; then
+  echo "FAIL tokens: did not select the first released model"
+  fail=$((fail + 1))
+fi
+
+mkdir "$tmp/token-replies"
+for f in examples/skill/g[1-5]-*.lang test/baseline/g[1-5]-*.py test/baseline/rust/src/bin/g[1-5].rs; do
+  printf '%s\n' '{"input_tokens":6}' > "$tmp/token-replies/${f##*/}.json"
+done
+frame="$tmp/token-replies/frame.json"
+printf '%s\n' '{"input_tokens":2}' > "$frame"
+if ! build/tokcount --table "$tmp/token-replies" > "$tmp/token.out" ||
+   ! rg -q -x -F 'ratio of the net tokens (the 5 Rust files over the 5 tranche-lang files): 1.00' "$tmp/token.out"; then
+  echo "FAIL tokens: could not tabulate valid counts"
+  fail=$((fail + 1))
+fi
+for bad in 2.5 18446744073709551616; do
+  printf '{"input_tokens":%s}\n' "$bad" > "$frame"
+  status=0
+  build/tokcount --table "$tmp/token-replies" > "$tmp/token.out" 2>&1 || status=$?
+  if [ "$status" -ne 1 ] || ! rg -q -x -F "FAIL: tokens: the reply $frame has no input_tokens count" "$tmp/token.out"; then
+    echo "FAIL tokens: invalid count $bad was accepted (exit $status)"
+    fail=$((fail + 1))
+  fi
+done
+# token rows: end
+
 status=0
 build/langc 2>/dev/null || status=$?
 [ "$status" -eq 2 ] || { echo "FAIL usage: want exit 2, got $status"; fail=$((fail + 1)); }
