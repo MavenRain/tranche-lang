@@ -19,19 +19,19 @@ def rDup : Record := snoc e1 r2
 
 def p1 : Option OpPos := bind (len Entry r0) opSucc
 
--- L1 (Q-S5-5 (a)): r is a prefix of snoc e r, the rest is fmEta e.
+-- cairn-lang law 1, append only (Q-S5-5 (a)): r is a prefix of snoc e r, the rest is fmEta e.
 def l1 : (e : Entry) -> (r : Record) -> prefix r (snoc e r) :=
   fun (e : Entry) (r : Record) => pack (fmEta Entry e) refl
 
--- L2: snoc adds one to the length.
+-- cairn-lang law 2, length: snoc adds one to the length.
 def l2 : (e : Entry) -> (r : Record) -> Path (Option OpPos) (len Entry (snoc e r)) (bind (len Entry r) opSucc) :=
   fun (e : Entry) (r : Record) => refl
 
--- L3: the head of snoc e r is one H3 step from the head of r.
+-- cairn-lang law 3, chain: the head of snoc e r is one H3 step from the head of r.
 def l3 : (e : Entry) -> (r : Record) -> Path Digest (head (snoc e r)) (H3 tagAppend (head r) e) :=
   fun (e : Entry) (r : Record) => refl
 
--- L4 and L5 on fixed records: they need u256Eq e e to reduce, thus e is a closed digest.
+-- cairn-lang laws 4 and 5, verify and inclusion, on fixed records: they need u256Eq e e to reduce, thus e is a closed digest.
 def l4 : Path (Option OpPos) (verify e2 (snoc e2 r1)) (len Entry r1) := refl
 
 def l5 : Path (Option Verdict) (map (fun (p : Count) => verifyAt e2 (inclusion p r2) (head r2)) p1) (some verdictYes) :=

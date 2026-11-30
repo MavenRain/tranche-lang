@@ -1,4 +1,4 @@
--- Law 6, no self constitution (S10 B1): the second part of p is a path of constitutions, not an aggregation,
+-- L16 fates, no self constitution (S10 B1): the second part of p is a path of constitutions, not an aggregation,
 -- so e (payload p) does not check. The slots are those of gov-unit-wrong.lang.
 def Member : Type 0 := Sum Unit Unit
 

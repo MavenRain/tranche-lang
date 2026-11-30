@@ -1,4 +1,4 @@
--- Law 2 unit: aggregate F after orbitProj is the rule of F. Here the rule of keepCon is constant, and the path claims
+-- L12 legitimacy, unit: aggregate F after orbitProj is the rule of F. Here the rule of keepCon is constant, and the path claims
 -- the choice of member inl unit, so the refl end site refuses it.
 def Member : Type 0 := Sum Unit Unit
 

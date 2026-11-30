@@ -165,6 +165,14 @@ EXIT 0. Next: S4 (Part I).
 | 2026-11-23 | Q-S11-7, verbatim: "Rule (a) for Q-S11-7". The producers of `make tokens` print 7 defs (the TOKEN_EVALS row): g1-holder:g1Dist, g2-transfer:trL2, g2-transfer:trFromBare, g3-distribute:g3Dist, g4-amend:boxYY, g5-treasury:g5DistD and g5-treasury:g5Tr. `langc eval` takes arguments for an entry def only (EVAL_ARGS), thus each eval is a plain def. The S10 files do not change. The long prints have the type text of the normal form: the programs print that text around the values that they calculate. g1Dist and g3Dist do not run the withdraw path. The 7 evals take about 470 s. | USER, S11 (reply text) |
 | 2026-11-25 | Q-S11-8, verbatim: "(a) Rows in U4, green at U5 (Recommended)". U4 adds the 2 `make check` rows of A6 in the cairn-lang S15 form: `build/tokcount --check docs/TOKEN-BASELINE.md` and the compare of the estimate block of the report with the `build/tokcount --estimate` output. They fail until U5 writes the report. No full gate runs between U4 and U5. | USER, S11 (AskUserQuestion) |
 | 2026-11-25 | Q-S11-9 (the detail of Q-S11-4 (a)), verbatim: "Accept the --outputs form (Recommended)". The new mode `build/tokcount --outputs DIR [G...]` reads DIR/G.want, DIR/G.py.out, DIR/G.rs.out and DIR/G.rc. The producer rows of the `tokens` recipe do not stop on a failure: each producer run adds 1 row `PRODUCER RC` to build/tokens/G.rc (`langc N` for each eval row, `python N`, `rust N`). The mode refuses a producer with an rc that is not 0 also when its bytes are correct, and writes `token outputs: M of N`. The fixtures are test/tokens/NAME/ (G = g2-transfer). The gate rows have the form of skill_negative. | USER, S11 (AskUserQuestion) |
+| 2026-11-26 | Q-S12-1, verbatim: "Rule defaults for all of Q-S12-*" (the default: (a)). SPEC.md takes the cairn-lang close form (a56e602, the same 10 section heads) with the tranche content: Parts I, H, P and G, the section 6 laws by number and name, V1 to V6, the 3 targets, the refusals (with `REFUSE_TARGET_SECRET`), B = 32, P = 32 and Bbal = 160. The draft line and the quoted template lines go. | USER, S12 (reply text) |
+| 2026-11-26 | Q-S12-2, verbatim: "Rule defaults for all of Q-S12-*" (the default: (a)). probe/CAPABILITY.md takes the a56e602 form. Each probe command runs in R, and each section is SAME or CHANGED against cairn-lang. | USER, S12 (reply text) |
+| 2026-11-26 | Q-S12-3, verbatim: "Rule defaults for all of Q-S12-*" (the default: (a)). docs/VALIDATION.md records the final gate evidence and corrects each V row claim that the SPEC.md pass finds false. A new V row only for a new check. | USER, S12 (reply text) |
+| 2026-11-26 | Q-S12-4, verbatim: "Rule defaults for all of Q-S12-*" (the default: (a)). O13: the fmt glob of `test/gate.sh` gets `examples/skill/*.lang`. M5 on a scratch copy with one G file that is not canonical gives a FAIL fmt line, so M5 has a second guard. O13 closes. | USER, S12 (reply text) |
+| 2026-11-26 | Q-S12-5, verbatim: "Rule defaults for all of Q-S12-*" (the default: (a)). O14: comment rows only, in the files ported from cairn-lang. A cairn-lang law number with a section 6 match gets the section 6 number and name; a number with no match gets the words "cairn-lang law N" and its name. The def names do not change. | USER, S12 (reply text) |
+| 2026-11-26 | Q-S12-6, verbatim: "Rule defaults for all of Q-S12-*" (the default: (a)). S12 fills `docs/STATUS.md` (the seed template): one paragraph, the implemented items and the open items. | USER, S12 (reply text) |
+| 2026-11-26 | Q-S12-7, verbatim: "Rule defaults for all of Q-S12-*" (the default: (a)). The final gate as s24: `make gpu-check` from a zsh runner outside the sandbox (serial make, the EXIT row in the log), then a separate `make check` run. Each count line is compared with the S11 log. | USER, S12 (reply text) |
+| 2026-11-26 | Q-S12-8, verbatim: "Rule defaults for all of Q-S12-*" (the default: (a)). The PLAN close: the S12 decision rows, the row S12 DONE, O13 and O14 closed, section 12 not changed, and the text "The plan ends after S12". The plan is then CLOSED. | USER, S12 (reply text) |
 
 The seed is `bin/new-lang.sh tranche-lang tcc-wasm` from lang-template
 5265a2a. Native code and EVM are not targets. EVM goes because the request
@@ -570,7 +578,7 @@ kills at least one mutant of it.
 | S9 | A1, A2, A4 for the new words and codes: canonical forms, `fix` rows, `explain` rows. | DONE: U1 the `langc explain` texts of `REFUSE_PARTIAL`, `REFUSE_HISTORY_WRITE` and `REFUSE_TARGET_SECRET` in `src/front/codes.c` are equal to the meanings of `docs/host/README.md` (Q-S9-3); U2 `test/mcp/explain.in` has an `explain` call for each of the 19 codes and `test/mcp/explain.out` holds each text (Q-S9-3), and `test/mcp/kit-check.in` has a `check` call in the kit mode with the path `examples/laws.lang`; U3 6 rows of `test/json`, each with a `.lang`, a `.json` and a `.fix` file (Q-S9-2): `REFUSE_PARTIAL.option`, `REFUSE_PARTIAL.zero`, `REFUSE_PARTIAL.zero-word`, `REFUSE_UNBOUNDED.open`, `REFUSE_LOWER.heap` and `REFUSE_LOWER.rows`; `src/front/check.c` has no change; U4 the fmt row `test/fmt/kitwords.lang` with `test/fmt/kitwords.canon`; U5 the counts of `docs/host/README.md`, `docs/CHECK-JSON.md`, `docs/VALIDATION.md` (V17 to V19) and `docs/MCP.md` are equal to the gate lines of this row; U6 the mutant: a change of 1 byte of `test/json/REFUSE_LOWER.rows.json` makes the json block of `test/gate.sh` fail (`json rows: 39 passed`), and the block passes again after the restore. The build was by hand (Q-S9-1). The gate lines of S9: `fmt canonical: 343 passed`; `fmt round trip: 351 passed`; `fmt rows: 8 passed`; `fmt check: 9 passed`; `json rows: 40 passed`; `json refusal codes: 19 of 19`; `json fixes: 35 passed`. |
 | S10 | A3 and A5: SKILL.md, G1 to G5, AGENTS.md, the README table (after the cairn-lang S14 USER commit). | DONE: G1 to G5 in `examples/skill/` and `examples/skill/kit.txt`; the g3 rows of `test/frosttool.c` (Q-S10-11); `skills/tranche-lang/SKILL.md`; `test/skilltool.c`, the 5 fixtures of `test/skill/` and the skill rows of `test/gate.sh` (Q-S10-6, Q-S10-13 (a)); `AGENTS.md`; the README section `When to use tranche-lang`; the 4 skill rows of `docs/host/README.md` and V20 (Q-S10-14 (a)). The mutants M1, M2 and M3 of `test/skilltool.c` are KILLED (Q-S10-15 (a)). The final gate `make gpu-check` gives EXIT 0 in 5386 s, with 11 count lines and `gate: 0 failures`. Open: O13 (M5) and O14. |
 | S11 | A6: the token comparison. | DONE: U1 the S11 decision rows and the S10 mutants M1, M2 and M3 again on the committed `test/skilltool.c`, each KILLED (Q-S11-6 (a)); U2 the Python programs `test/baseline/g1-holder.py` to `g5-treasury.py`; U3 the Rust bins `test/baseline/rust/src/bin/g1.rs` to `g5.rs` (the cairn-lang crate form) and the `.gitignore` row of their target dir; U4 `test/tokcount.c`, the 5 fixture dirs of `test/tokens/`, the Makefile rows (`build/tokcount`, the 2 token rows of `make check`, `make tokens`) and the gate block `# token rows` (Q-S11-4 (a), Q-S11-9 (a)); U5 `docs/TOKEN-BASELINE.md` from the offline producer run (`token outputs: 10 of 10`; no key, thus no API request, Q-S11-2 (a)); U6 the 4 token rows of `docs/host/README.md`, V21, `AGENTS.md` and the README `## Files` row; U7 the mutants M1, M2 and M3 of `test/tokcount.c` are KILLED and M4 is LIVE (V21). The final gate `make gpu-check` gives EXIT 0 in 5450 s, with 13 count lines and `gate: 0 failures`. `make gpu-check` does not run the `make check` rows, thus the 3 token rows of `make check` ran alone after the gate: they give `token report hashes: 15 of 15` and `token estimate: passed`. |
-| S12 | Close: SPEC.md, probe/CAPABILITY.md, VALIDATION.md, final gate. | |
+| S12 | Close: SPEC.md, probe/CAPABILITY.md, VALIDATION.md, final gate. | DONE: U1 the S12 decision rows (Q-S12-1 to Q-S12-8) and O13 (the fmt glob of `test/gate.sh` gets `examples/skill/*.lang`); U2 O14 (32 comment rows); U3 `probe/CAPABILITY.md`; U4 SPEC.md in 10 parts; U5 the doc pass (`docs/VALIDATION.md`, `docs/STATUS.md`, README.md, `formers/tcc-wasm.md`); U6 the final gate (`make gpu-check`: 14 count lines, zero failures, 5437 s; the separate `make check`: 5434 s). The plan ends after S12. |
 
 ## 11. Open items
 
@@ -643,17 +651,17 @@ kills at least one mutant of it.
   (`src/front/jointr.c`), "transfer", "trq", "trr" and "trw"
   (`src/front/transfer.c`) and "trctx" (`src/front/trwire.c`).
 - O13 The mutant M5 of S10 (Q-S10-6): the skill block of `test/gate.sh`
-  does not run `langc fmt PROG --check`. The 5 files of
-  `examples/skill/` are canonical, and the fmt glob of the gate does not
-  include `examples/skill/` (`fmt canonical: 343 passed` does not change
-  in S10). Thus no fixture of S10 can show the change. A later slice can
-  add `examples/skill/` to the fmt glob.
-- O14 The law numbers in the comment rows of the older examples
-  (Q-S10-7). The G files of `examples/skill/` and
-  `skills/tranche-lang/SKILL.md` cite a law by its section 6 number and
-  its name. The older files of `examples/` that cite a law by a
-  cairn-lang law number keep that number in S10. S12 gets each such
-  comment site and gives it the section 6 number and the name.
+  skips `langc fmt PROG --check`. In S10, the fmt glob omitted the 5
+  canonical files in `examples/skill/`, so the canonical count stayed
+  at 343 passed and the mutant survived. S12 adds the 5 files to the
+  glob and reports 348 canonical files. The fmt glob catches a
+  noncanonical skill example. Closed: S12, Q-S12-4 (a).
+- O14 The law numbers in the comment rows of the older examples (Q-S10-7).
+  The G files of `examples/skill/` and `skills/tranche-lang/SKILL.md` cite
+  a law by its section 6 number and its name. The older files of
+  `examples/` that cite a law by a cairn-lang law number keep that number
+  in S10. S12 cites the section 6 number and name where they match and
+  the cairn-lang number and name otherwise. Closed: S12, Q-S12-5 (a).
 
 ## 12. Questions for the USER (S0)
 

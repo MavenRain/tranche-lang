@@ -1,4 +1,4 @@
--- Law 6 (S10 B1): at beta 1/1 only phaseZero is self constituting, so the regime is AD, and the refl end site
+-- L16 fates (S10 B1): at beta 1/1 only phaseZero is self constituting, so the regime is AD, and the refl end site
 -- refuses SI. The lines after this comment are examples/regimes.lang up to its laws.
 def Member : Type 0 := Sum Unit Unit
 

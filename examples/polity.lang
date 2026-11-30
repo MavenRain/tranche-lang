@@ -52,7 +52,7 @@ def box1 : Box := fmMul SealedBallot box0 (fmEta SealedBallot b1)
 def box3 : Box :=
   fmMul SealedBallot (fmMul SealedBallot box1 (fmEta SealedBallot b2)) (fmEta SealedBallot b3)
 
--- L6 (Q-S6-3 (a)) on closed boxes of 0, 1 and 3 ballots: the opened tally is
+-- L9 tally (Q-S6-3 (a)) on closed boxes of 0, 1 and 3 ballots: the opened tally is
 -- the count of the plain votes.
 def l6Zero : (q : Quorum) -> Path (Option Count) (open (Option Count) q (tallyBox box0)) (countVotes (fmMap SealedBallot Verdict (fun (x : SealedBallot) => decrypt Verdict (ballotVote x)) box0)) :=
   fun (q : Quorum) => refl
@@ -63,16 +63,16 @@ def l6One : (q : Quorum) -> Path (Option Count) (open (Option Count) q (tallyBox
 def l6Three : (q : Quorum) -> Path (Option Count) (open (Option Count) q (tallyBox box3)) (countVotes (fmMap SealedBallot Verdict (fun (x : SealedBallot) => decrypt Verdict (ballotVote x)) box3)) :=
   fun (q : Quorum) => refl
 
--- L7 (Q-S6-2 (a)): open is decrypt for each quorum and ciphertext.
+-- L10 MPC (Q-S6-2 (a)): open is decrypt for each quorum and ciphertext.
 def l7 : (q : Quorum) -> (c : Enc Count) -> Path Count (open Count q c) (decrypt Count c) :=
   fun (q : Quorum) (c : Enc Count) => refl
 
--- L8 on the closed s0 (tAmend two): a yes count of two meets the threshold,
+-- cairn-lang law 8, enact, on the closed s0 (tAmend two): a yes count of two meets the threshold,
 -- so the step enacts p.
 def l8 : (p : Proposal) -> Path (Option Polity) (bind s0 (fun (s : Polity) => map (fun (t : Count) => stepD s (pair p t)) two)) (some p) :=
   fun (p : Proposal) => refl
 
--- L9 (Q-S6-6 (a)): amendAll folds the left factor first.
+-- L14 amend fold (Q-S6-6 (a)): amendAll folds the left factor first.
 def l9 : (ps : FreeMon Decided) -> (qs : FreeMon Decided) -> (s : Polity) -> Path Polity (amendAll (fmMul Decided ps qs) s) (amendAll qs (amendAll ps s)) :=
   fun (ps : FreeMon Decided) (qs : FreeMon Decided) (s : Polity) => refl
 

@@ -1,6 +1,6 @@
 -- Inductive-inductive types (S6, O20, USER ruling S6): Charter and
 -- Ratified are one block. A ratification is at a charter, adopt takes a
--- charter and a rule ratified at it, and adoptTwice is law 4: a second
+-- charter and a rule ratified at it, and adoptTwice is L14 amend fold: a second
 -- adoption of the same rule is a path from the first. The rules are Size
 -- values, as Nat is internal.
 def charterZero : Charter := genesis

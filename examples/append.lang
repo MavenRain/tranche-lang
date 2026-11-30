@@ -25,10 +25,10 @@ def badA : Auth :=
 def a34 : Auth :=
   authOf 0x451fbe671a4efbea99136c045004275fd40f8c1e81667155c1c169b3c7dd3b23u 0x3e46510d5bcc6c7d1923955848778852eaff0af1ef2d454d6f55ebe6439635ddu
 
--- L10 (Q-S7-7 (a)): a good Auth puts the entry at the end of the record.
+-- cairn-lang law 10, auth append (Q-S7-7 (a)): a good Auth puts the entry at the end of the record.
 def l10 : Path (Option Record) (append pol goodA 42u r0) (some (snoc 42u r0)) := refl
 
--- L11: the same Auth with z + 1 gives none.
+-- cairn-lang law 11, auth refusal: the same Auth with z + 1 gives none.
 def l11 : Path (Option Record) (append pol badA 42u r0) none := refl
 
 -- Eval rows: a good Auth, z + 1, the Auth on another head, on another entry,

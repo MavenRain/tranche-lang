@@ -1,4 +1,4 @@
--- L10 (S7) with the snoc arguments swapped: snoc takes the entry first.
+-- cairn-lang law 10, auth append (S7), with the snoc arguments swapped: snoc takes the entry first.
 def kA : Point := 0x987fb549d982c26644ae1a92fbdf96fd1c767cc63a42014959ccdb676f405889u
 
 def kO : Point := 0xf7f36a2ad3963a54863980b0ddf4c0cab710f2f1d88e3102eca3ec0429bc67e7u

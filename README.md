@@ -34,7 +34,7 @@ has a graded example in `examples/skill/` (G1 to G5) and in the skill
 - `skills/tranche-lang/SKILL.md`: the skill, with the graded examples G1
   to G5.
 - `examples/skill/`: the files of G1 to G5 and `kit.txt`, their kit list.
-- `SPEC.md`: the specification. Fill each section.
+- `SPEC.md`: the specification, in 10 parts.
 - `design/DESIGN.md`: the domain design. It is the only source of the core
   types and the core operations.
 - `formers/FORMERS.md`: the type formers. `formers/tcc-wasm.md` gives their

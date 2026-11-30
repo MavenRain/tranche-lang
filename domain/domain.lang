@@ -210,7 +210,7 @@ def chainFrom : Digest -> Record -> Digest :=
 
 def head : Record -> Digest := fun (r : Record) => chainFrom (hash tagGenesis 0u) r
 
--- The guest names of the L2 successor and the L5 result (Q-S5-10 (a)).
+-- The guest names of the cairn-lang law 2 (length) successor and the cairn-lang law 5 (inclusion) result (Q-S5-10 (a)).
 def opSucc : OpPos -> Option OpPos := fun (n : OpPos) => natAdd n 1
 
 def Verdict : Type 0 := Flag
@@ -301,9 +301,9 @@ law def verified : (W : Type 0) -> Transcript W -> ZKProof W :=
 -- encIsSet uses it in one hcomp (no trusted row). A SealedBallot holds an
 -- encrypted vote, a ZKProof that the vote is a bit, and a link tag.
 -- castBallot refuses a used link tag. tallyBox adds the votes under Enc,
--- and countVotes adds the plain votes (L6). decideYes accepts when the
+-- and countVotes adds the plain votes (L9 tally). decideYes accepts when the
 -- yes count is at least tAmend of the Polity in force. stepD enacts an
--- accepted proposal, and amendAll folds the decisions in order (L9).
+-- accepted proposal, and amendAll folds the decisions in order (L14 amend fold).
 def Point : Type 0 := U256
 
 def Count : Type 0 := Nat
@@ -1080,7 +1080,7 @@ family OrbitN : Size -> Type 0 := orbitNOf (onSize : Size) (onOf : Pos onSize ->
 
 -- The charter and its ratifications (S6, O20): an inductive-inductive
 -- block. Ratified c is a rule ratified at the charter c, adopt adds a
--- ratified rule to a charter, and adoptTwice is law 4 in the type: a
+-- ratified rule to a charter, and adoptTwice is L14 amend fold in the type: a
 -- second adoption of the same rule is a path from the first. A squash at
 -- each sort in the form of Trunc0 squash0 makes each sort a set. Field
 -- names are global (rule R4), so each has the prefix of its constructor.

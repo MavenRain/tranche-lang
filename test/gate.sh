@@ -946,7 +946,7 @@ same_dump() {
 canon=0
 trips=0
 refused=0
-for f in domain/domain.lang examples/*.lang test/*/*.lang; do
+for f in domain/domain.lang examples/*.lang examples/skill/*.lang test/*/*.lang; do
   case $f in
     test/json/LEX_* | test/json/PARSE_*) continue ;;
   esac

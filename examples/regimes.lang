@@ -1,4 +1,4 @@
--- Law 6, the regimes (slice S10 B1, PLAN section 8), guest mode: a 2 member DAO whose outcome is one of 3 phases.
+-- L16 fates, the regimes (slice S10 B1, PLAN section 8), guest mode: a 2 member DAO whose outcome is one of 3 phases.
 -- The regime of a menu at a tally counts its self constituting outcomes: AI none, AD one, SI more than one (O8 (a)).
 def Member : Type 0 := Sum Unit Unit
 
@@ -150,7 +150,7 @@ def beta21 : Choice := betaGt sizeTwo sizeOne
 
 def beta11 : Choice := betaGt sizeOne sizeOne
 
--- Law 6, the regimes (PLAN section 8). At each tally orbitProj c the fold rule gives the rule of the entry, so the
+-- L16 fates, the regimes (PLAN section 8). At each tally orbitProj c the fold rule gives the rule of the entry, so the
 -- laws hold by refl. paraLaw: at beta 1/1 only phaseZero is self constituting (AD). forkLaw: beta 2/1 is past the
 -- bifurcation at beta 1, and each phase is self constituting (SI). noneLaw: the cycle has no self constituting phase.
 def paraLaw : (c : Config) -> Path Regime (regimeOf (menuAt b11) (orbitProj c)) AD :=
