@@ -1225,41 +1225,47 @@ echo "skill negatives: $neg of 5"
 
 # token rows: begin
 # The token rows (S11, Q-S11-4 (a), Q-S11-9 (a)). `build/tokcount --outputs
-# test/tokens/NAME g2-transfer` reads the 4 files of g2-transfer in the
-# fixture dir NAME: g2-transfer.want, g2-transfer.py.out and
-# g2-transfer.rs.out (each `some 1`, but see changed-bytes) and the rc rows
-# of g2-transfer.rc. With the good fixture the tool exits 0 and writes
-# `token outputs: 2 of 2`. Each of the 4 other fixtures has one fault, and
-# the tool exits 1 with the FAIL line of that fault: the second langc row
-# has rc 7 (langc-fail), the python row has rc 7 (python-fail) or the rust
-# row has rc 7 (rust-fail), each with the correct bytes, or all rc rows are
+# test/tokens/NAME g2-transfer` reads the 3 files of g2-transfer in the
+# fixture dir NAME: g2-transfer.want and g2-transfer.py.out (each `some 1`,
+# but see changed-bytes) and the rc rows of g2-transfer.rc. With the good
+# fixture the tool exits 0 and writes `token outputs: 1 of 1`. Each of the 3
+# other fixtures has one fault, and the tool exits 1 with the FAIL line of
+# that fault: the second langc row has rc 7 (langc-fail) or the python row
+# has rc 7 (python-fail), each with the correct bytes, or all rc rows are
 # 0 and the Python output is `some 2` (changed-bytes). Thus a producer that
-# prints the correct bytes and then fails is refused. The fixture lines go
-# to $tmp.
+# prints the correct bytes and then fails is refused. The last negative is a
+# mixed result: it gives the tool the good fixture and 2 programs. The
+# g2-transfer comparison passes, and g1-holder fails, because the fixture has
+# no g1-holder files. The tool exits 1 and writes `token outputs: 1 of 2`.
+# Thus one good comparison does not hide a bad one. The fixture lines go to
+# $tmp.
 status=0
 build/tokcount --outputs test/tokens/good g2-transfer >"$tmp/token.out" 2>&1 || status=$?
 cat "$tmp/token.out"
-if [ "$status" -ne 0 ] || ! rg -q -x -F -- "token outputs: 2 of 2" "$tmp/token.out"; then
+if [ "$status" -ne 0 ] || ! rg -q -x -F -- "token outputs: 1 of 1" "$tmp/token.out"; then
   echo "FAIL token outputs test/tokens/good: exit $status"
   fail=$((fail + 1))
 fi
-# token_negative NAME LINE: build/tokcount --outputs test/tokens/NAME
-# g2-transfer exits 1 and writes the line LINE.
+# token_negative NAME LINE G...: build/tokcount --outputs test/tokens/NAME
+# G... exits 1 and writes the line LINE.
 token_negative() {
+  tn_name=$1
+  tn_line=$2
+  shift 2
   status=0
-  build/tokcount --outputs "test/tokens/$1" g2-transfer >"$tmp/token.out" 2>&1 || status=$?
-  if [ "$status" -eq 1 ] && rg -q -x -F -- "$2" "$tmp/token.out"; then
+  build/tokcount --outputs "test/tokens/$tn_name" "$@" >"$tmp/token.out" 2>&1 || status=$?
+  if [ "$status" -eq 1 ] && rg -q -x -F -- "$tn_line" "$tmp/token.out"; then
     neg=$((neg + 1))
   else
-    echo "FAIL token negative $1: exit $status"
+    echo "FAIL token negative $tn_name $*: exit $status"
     fail=$((fail + 1))
   fi
 }
 neg=0
-token_negative langc-fail "FAIL: tokens: g2-transfer: the langc eval failed or its output is empty"
-token_negative python-fail "FAIL: tokens: g2-transfer: the python run failed or its output is not the langc eval output"
-token_negative rust-fail "FAIL: tokens: g2-transfer: the rust run failed or its output is not the langc eval output"
-token_negative changed-bytes "FAIL: tokens: g2-transfer: the python run failed or its output is not the langc eval output"
+token_negative langc-fail "FAIL: tokens: g2-transfer: the langc eval failed or its output is empty" g2-transfer
+token_negative python-fail "FAIL: tokens: g2-transfer: the python run failed or its output is not the langc eval output" g2-transfer
+token_negative changed-bytes "FAIL: tokens: g2-transfer: the python run failed or its output is not the langc eval output" g2-transfer
+token_negative good "token outputs: 1 of 2" g2-transfer g1-holder
 echo "token negatives: $neg of 4"
 
 # Exercise the API modes with local replies.

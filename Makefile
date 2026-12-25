@@ -240,12 +240,14 @@ check: build/langc build/fronttool build/blsagtool build/ringsigtool build/claim
 	awk '/^<!-- tokcount end -->/ {p = 0} p; /^<!-- tokcount begin -->/ {p = 1}' docs/TOKEN-BASELINE.md | cmp -s - build/tokens-estimate.md && echo "token estimate: passed" || { echo "FAIL tokens: the estimate block of docs/TOKEN-BASELINE.md is not the build/tokcount --estimate output"; exit 1; }
 
 # S11 (A6, Q-S11-1 (a), Q-S11-2 (a), Q-S11-9 (a)): the counts of
-# docs/TOKEN-BASELINE.md. Run it outside the sandbox: it builds the Rust crate
-# and, with ANTHROPIC_API_KEY set, calls the Anthropic API. The offline part
-# runs with no key: each producer run (langc --kit eval, the Python program,
-# the Rust bin) adds 1 row `PRODUCER RC` to build/tokens/G.rc, and
-# `build/tokcount --outputs` refuses a producer that failed or printed other
-# bytes (Q-S11-4 (a)). The key test follows that row. It is not in check;
+# docs/TOKEN-BASELINE.md. Run it outside the sandbox: with ANTHROPIC_API_KEY
+# set, it calls the Anthropic API. The offline part runs with no key: each
+# producer run (langc --kit eval, the Python program) adds 1 row
+# `PRODUCER RC` to build/tokens/G.rc, and `build/tokcount --outputs` refuses a
+# producer that failed or printed other bytes (Q-S11-4 (a)). The Rust files
+# are fixed text: counted, not compiled and not run. Their outputs were last
+# compared with the langc eval outputs on 2026-11-26. The key test follows
+# the --outputs line. It is not in check;
 # check runs the offline `build/tokcount --check` and compares the estimate
 # block of the report with the `build/tokcount --estimate` output (Q-S11-1
 # (a), Q-S11-8 (a)). A `make tokens` run that replaces the estimate block
@@ -255,8 +257,6 @@ TOKEN_HEADERS = -H "x-api-key: $$ANTHROPIC_API_KEY" -H "anthropic-version: 2023-
 TOKEN_PROGRAMS = g1-holder g2-transfer g3-distribute g4-amend g5-treasury
 TOKEN_EVALS = g1-holder:g1Dist g2-transfer:trL2 g2-transfer:trFromBare g3-distribute:g3Dist g4-amend:boxYY g5-treasury:g5DistD g5-treasury:g5Tr
 TOKEN_FILES = $(foreach g,$(TOKEN_PROGRAMS),examples/skill/$(g).lang test/baseline/$(g).py test/baseline/rust/src/bin/$(firstword $(subst -, ,$(g))).rs)
-RUST_BUILD ?= cargo build -j 2
-TOKEN_RUST_TARGET = $(abspath test/baseline/rust/target)
 
 tokens: build/langc build/tokcount
 	@set -e; \
@@ -265,8 +265,7 @@ tokens: build/langc build/tokcount
 	trap 'exit 1' HUP INT TERM; \
 	rm -rf build/tokens; \
 	mkdir -p build/tokens; \
-	{ date -u +%Y-%m-%dT%H:%M:%SZ; python3 --version; rustc --version; cargo --version; } > build/tokens/versions.txt; \
-	(cd test/baseline/rust && $(RUST_BUILD) --locked --target-dir "$(TOKEN_RUST_TARGET)"); \
+	{ date -u +%Y-%m-%dT%H:%M:%SZ; python3 --version; } > build/tokens/versions.txt; \
 	for row in $(TOKEN_EVALS); do \
 		g=$${row%%:*}; status=0; \
 		build/langc --kit eval examples/skill/$$g.lang $${row#*:} >> build/tokens/$$g.want || status=$$?; \
@@ -275,8 +274,6 @@ tokens: build/langc build/tokcount
 	for g in $(TOKEN_PROGRAMS); do \
 		status=0; python3 -I test/baseline/$$g.py > build/tokens/$$g.py.out || status=$$?; \
 		echo "python $$status" >> build/tokens/$$g.rc; \
-		status=0; "$(TOKEN_RUST_TARGET)/debug/$${g%%-*}" > build/tokens/$$g.rs.out || status=$$?; \
-		echo "rust $$status" >> build/tokens/$$g.rc; \
 	done; \
 	build/tokcount --outputs build/tokens; \
 	test -n "$$ANTHROPIC_API_KEY" || { echo "FAIL tokens: ANTHROPIC_API_KEY is not set"; exit 1; }; \

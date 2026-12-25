@@ -11,7 +11,9 @@ file, with no key and no network.
 
 Status: the estimate is from 2026-11-26 (`build/tokcount --estimate`). The
 offline part of `make tokens` ran on 2026-11-26 (`token outputs: 10 of 10`).
-The API part did not run.
+The API part did not run. That run was the last one that compared the
+outputs of the Rust programs. The Rust files are now fixed text: `make
+tokens` counts them, but does not compile or run them.
 
 ## The task
 
@@ -47,7 +49,10 @@ paths outside the selected eval rows.
 
 Each Python and each Rust program prints the eval lines of its G in the
 order of the eval rows. The lines must be equal, byte for byte, to the
-output of `langc --kit eval`. `make tokens` checks this before it counts.
+output of `langc --kit eval`. `make tokens` checks this for the Python
+programs before it counts. For the Rust programs, the last check was on
+2026-11-26. The file hashes show that the Rust files did not change after
+the estimate of that date.
 
 ## The method
 
@@ -57,7 +62,7 @@ output of `langc --kit eval`. `make tokens` checks this before it counts.
   estimate is not a tokenizer count: it has no model and no message
   frame.
 - Outputs: each producer run of `make tokens` (each `langc --kit eval`
-  row, each Python program, each Rust bin) adds 1 row `PRODUCER RC` to
+  row, each Python program) adds 1 row `PRODUCER RC` to
   `build/tokens/G.rc`. `build/tokcount --outputs build/tokens` counts a
   producer when all its rc rows are 0, `G.want` is not empty and its
   output equals `G.want`. A producer that prints the right bytes and then
@@ -93,8 +98,8 @@ build/tokcount --estimate
 
 The output is the block between the markers below, byte for byte.
 
-`make tokens`: from the repo root, outside the sandbox (it builds the Rust
-crate), with `ANTHROPIC_API_KEY` set for the API part:
+`make tokens`: from the repo root, outside the sandbox (the API part uses
+the network), with `ANTHROPIC_API_KEY` set for the API part:
 
 ```
 make tokens
@@ -102,11 +107,10 @@ make tokens
 
 The rule does these steps:
 
-1. It builds the Rust crate (`RUST_BUILD`, by default `cargo build -j 2`)
-   with the checked-in lockfile and the target directory
-   `test/baseline/rust/target/`.
-2. It runs the 7 eval rows (`build/langc --kit eval`), each Python
-   program and each Rust bin, and adds the rc rows to `build/tokens/G.rc`.
+1. It makes a new `build/tokens/` and writes the date and the Python
+   version to `build/tokens/versions.txt`.
+2. It runs the 7 eval rows (`build/langc --kit eval`) and each Python
+   program, and adds the rc rows to `build/tokens/G.rc`.
 3. It runs `build/tokcount --outputs build/tokens`.
 4. It stops with `FAIL tokens: ANTHROPIC_API_KEY is not set` when there
    is no key.
@@ -128,6 +132,9 @@ Python 3.15.0
 rustc 1.96.0-nightly (cf7da0b72 2026-03-30)
 cargo 1.96.0-nightly (e84cb639e 2026-03-21)
 ```
+
+In that run, step 1 also built the Rust crate and step 2 also ran the 5
+Rust bins. The rule does not do this now.
 
 Now the lines between the markers below come from `build/tokcount
 --estimate`. On the API part, step 7 replaces them.
@@ -178,7 +185,7 @@ Rust files is 3.48 times the estimate of the tranche-lang files.
 ## Notes
 
 - Versions: the estimate uses no tool version; it reads only the bytes of
-  the files. The versions above are from the run of `make tokens`.
+  the files. The versions above are from the run of 2026-11-26.
 - A `make tokens` run that replaces the estimate block must also remove
   the estimate compare of `make check` (the 2 Makefile lines after
   `build/tokcount --check`).

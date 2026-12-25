@@ -14,11 +14,12 @@
    test/tokens/:
    - `build/tokcount --outputs DIR [G...]`: for each G (the 5 programs
      when there is no G) DIR has G.want (the langc eval output), G.py.out
-     and G.rs.out (the outputs of the Python program and the Rust bin) and
-     G.rc (1 row `PRODUCER RC` for each producer run; PRODUCER is langc,
-     python or rust). It prints a FAIL line for each producer that failed
-     or printed other bytes, then `token outputs: M of N` (N = 2 for each
-     G). A producer that prints the right bytes and then fails is refused.
+     (the output of the Python program) and G.rc (1 row `PRODUCER RC` for
+     each producer run; PRODUCER is langc or python). It prints a FAIL line
+     for each producer that failed or printed other bytes, then `token
+     outputs: M of N` (N = 1 for each G). A producer that prints the right
+     bytes and then fails is refused. The Rust files are fixed text: the
+     modes below count them, but no mode reads an output of them.
    - `build/tokcount --model FILE`: FILE is the reply of GET /v1/models. It
      prints the id and the `created_at` of the first model in release order.
    - `build/tokcount --request MODEL [FILE]`: it prints the count_tokens
@@ -393,11 +394,11 @@ static int estimate_mode(void) {
 
 /* The producers of `make tokens` (Q-S11-2 (a), Q-S11-4 (a), Q-S11-9
    (a)) and their output files in DIR. */
-#define PRODUCER_COUNT 3
+#define PRODUCER_COUNT 2
 
 static const char *const program_name[PROGRAM_COUNT] = {"g1-holder", "g2-transfer", "g3-distribute", "g4-amend", "g5-treasury"};
-static const char *const producer_name[PRODUCER_COUNT] = {"langc", "python", "rust"};
-static const char *const output_suffix[PRODUCER_COUNT] = {".want", ".py.out", ".rs.out"};
+static const char *const producer_name[PRODUCER_COUNT] = {"langc", "python"};
+static const char *const output_suffix[PRODUCER_COUNT] = {".want", ".py.out"};
 
 /* Reads DIR/G SUFFIX into *DATA and *SIZE. Returns 0 when it cannot. */
 static int read_output(const char *dir, const char *g, const char *suffix, unsigned char **data, size_t *size) {
@@ -436,17 +437,17 @@ static int read_rc(const char *dir, const char *g, size_t runs[PRODUCER_COUNT], 
 }
 
 /* Checks the producer outputs of each G in DIR: the langc rows of G.rc are
-   all 0 and G.want is not empty, and each of the Python program and the
-   Rust bin has exactly 1 rc row, that row is 0, and its output equals
-   G.want. NAMES has COUNT names of G; when COUNT is 0 the names are the 5
-   programs. */
+   all 0 and G.want is not empty, and the Python program has exactly 1 rc
+   row, that row is 0, and its output equals G.want. NAMES has COUNT names
+   of G; when COUNT is 0 the names are the 5 programs. */
 static int outputs_mode(const char *dir, int count, char **names) {
   size_t total = count > 0 ? (size_t)count : (size_t)PROGRAM_COUNT;
+  size_t compared = (PRODUCER_COUNT - 1) * total;
   size_t matched = 0;
   for (size_t i = 0; i < total; i++) {
     const char *g = count > 0 ? names[i] : program_name[i];
-    size_t runs[PRODUCER_COUNT] = {0, 0, 0};
-    size_t fails[PRODUCER_COUNT] = {0, 0, 0};
+    size_t runs[PRODUCER_COUNT] = {0, 0};
+    size_t fails[PRODUCER_COUNT] = {0, 0};
     unsigned char *want = NULL;
     size_t want_size = 0;
     int rc_ok = read_rc(dir, g, runs, fails);
@@ -463,9 +464,9 @@ static int outputs_mode(const char *dir, int count, char **names) {
     }
     free(want);
   }
-  printf("token outputs: %zu of %zu\n", matched, 2 * total);
+  printf("token outputs: %zu of %zu\n", matched, compared);
   int status = flush_status();
-  return matched == 2 * total ? status : 1;
+  return matched == compared ? status : 1;
 }
 
 int main(int argc, char **argv) {

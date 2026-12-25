@@ -76,12 +76,17 @@ rule.
   rule). The S11 final gate took 5450 s.
 - `make tokens`: the producer runs and the counts of
   `docs/TOKEN-BASELINE.md` (S11). Run it outside the sandbox, because
-  it builds the Rust crate of `test/baseline/rust/`. Each producer
-  (`langc --kit eval`, the Python program, the Rust bin) adds a row to
+  it calls the Anthropic API when `ANTHROPIC_API_KEY` is set. Each
+  producer run (`langc --kit eval`, the Python program) adds a row to
   `build/tokens/G.rc`, then `build/tokcount --outputs build/tokens`
-  compares the outputs. With no `ANTHROPIC_API_KEY`, it then stops
-  with `FAIL tokens: ANTHROPIC_API_KEY is not set` (exit 2) and sends
-  no API request. It is not in `make check`.
+  compares the outputs. The 5 `.rs` files of `test/baseline/rust/` are
+  fixed text: counted, not compiled and not run. Their outputs were
+  last compared with the langc outputs on 2026-11-26. Do not edit
+  them: `make check` refuses a changed hash. `Cargo.toml` and
+  `Cargo.lock` in that folder have no hash and are not counted, and no
+  rule uses them. With no `ANTHROPIC_API_KEY`, `make tokens` stops
+  after the comparison with `FAIL tokens: ANTHROPIC_API_KEY is not
+  set` (exit 2) and sends no API request. It is not in `make check`.
 - `build/langc [--kit] check [--json] PROG`: check PROG. Text: `ok` on
   stdout, or one line on stderr. `--json`: one JSON line
   (`docs/CHECK-JSON.md`).
